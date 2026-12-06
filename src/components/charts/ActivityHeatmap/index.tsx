@@ -1,7 +1,9 @@
 'use client';
 
 import React from 'react';
-import { DayStats } from '@/types/stats';
+import type { DiaPublico } from '@/lib/heroProfile';
+import { Categoria, ETIQUETA_CATEGORIA } from '@/lib/sports';
+import { secPerKmToString } from '@/utils/pace';
 import { calculateTooltipPosition, updateTooltipPosition } from '../shared/heatmapTooltip';
 import {
   HeatmapCard,
@@ -19,11 +21,15 @@ import {
 const MONTH_LABELS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
 const TOOLTIP_WIDTH = 118;
 const TOOLTIP_HEIGHT = 52;
+/** Lo que suma cada renglón de deporte al tooltip de la ficha. */
+const TOOLTIP_RENGLON = 16;
+const TOOLTIP_ANCHO_CON_DEPORTES = 190;
 
 const DIAS_ANIO = 365;
 
 interface ActivityHeatmapProps {
-  data: DayStats[];
+  /** Con `deportes` (la ficha), el tooltip desglosa el día por deporte. */
+  data: DiaPublico[];
   /** Cuántos días hacia atrás desde hoy. La Home muestra el año; la ficha pública, 90 días. */
   days?: number;
 }
@@ -33,12 +39,37 @@ type HeatmapTooltipState = {
   y: number;
   date: string;
   km: number;
+  renglones: string[];
 } | null;
 
-function buildDistanceGrid(data: DayStats[]): Map<string, number> {
-  const distanceMap = new Map<string, number>();
-  for (const d of data) distanceMap.set(d.date, d.distance);
-  return distanceMap;
+function buildDayMap(data: DiaPublico[]): Map<string, DiaPublico> {
+  const dayMap = new Map<string, DiaPublico>();
+  for (const d of data) dayMap.set(d.date, d);
+  return dayMap;
+}
+
+function formatDuracion(segundos: number): string {
+  const minutos = Math.round(segundos / 60);
+  if (minutos < 60) return `${minutos} min`;
+  return `${Math.floor(minutos / 60)} h ${String(minutos % 60).padStart(2, '0')} min`;
+}
+
+/**
+ * Un renglón por deporte: running con km y ritmo; lo que no tiene distancia
+ * (fútbol, gimnasio), con el tiempo en movimiento.
+ */
+function renglonesDeportes(dia: DiaPublico | undefined): string[] {
+  if (!dia?.deportes) return [];
+  return (Object.entries(dia.deportes) as [Categoria, NonNullable<DiaPublico['deportes']>[Categoria]][])
+    .filter(([, v]) => v && v.actividades > 0)
+    .map(([cat, v]) => {
+      const nombre = ETIQUETA_CATEGORIA[cat];
+      if (!v) return nombre;
+      if (v.distanciaKm <= 0) return `${nombre}: ${formatDuracion(v.segundos)}`;
+      const km = `${formatKm(v.distanciaKm)} km`;
+      if (cat === 'running' && v.segundos > 0) return `${nombre}: ${km}, ${secPerKmToString(v.segundos / v.distanciaKm)}`;
+      return `${nombre}: ${km}`;
+    });
 }
 
 function getWeeksInLastDays(days: number): string[][] {
@@ -70,8 +101,12 @@ function getMonthLabelsByWeek(weeks: string[]): string[] {
   });
 }
 
-function getCellLevel(distanceKm: number, maxDistanceKm: number): number {
-  if (distanceKm <= 0 || maxDistanceKm <= 0) return 0;
+/**
+ * Por km relativos al día más largo. Un día con actividad pero sin distancia
+ * (fútbol, gimnasio) va en el primer nivel: hubo actividad, aunque no sume km.
+ */
+function getCellLevel(distanceKm: number, maxDistanceKm: number, count: number): number {
+  if (distanceKm <= 0 || maxDistanceKm <= 0) return count > 0 ? 1 : 0;
   const ratio = distanceKm / maxDistanceKm;
   if (ratio <= 0.25) return 1;
   if (ratio <= 0.5) return 2;
@@ -107,18 +142,19 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ data, days = DIAS_ANI
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [tooltip, setTooltip] = React.useState<HeatmapTooltipState>(null);
 
-  const { distanceMap, maxDistanceKm } = React.useMemo(() => {
-    const distanceMap = buildDistanceGrid(data);
-    return { distanceMap, maxDistanceKm: Math.max(...Array.from(distanceMap.values()), 0) };
+  const { dayMap, maxDistanceKm } = React.useMemo(() => {
+    const dayMap = buildDayMap(data);
+    return { dayMap, maxDistanceKm: Math.max(...data.map((d) => d.distance), 0) };
   }, [data]);
 
   const monthLabelsByWeek = React.useMemo(
     () => getMonthLabelsByWeek(weeks.map((week) => week[0])),
     [weeks]
   );
-  const getTooltipPosition = React.useCallback((clientX: number, clientY: number) => {
+  const getTooltipPosition = React.useCallback((clientX: number, clientY: number, renglones = 0) => {
     const rect = containerRef.current?.getBoundingClientRect();
-    return calculateTooltipPosition(rect, clientX, clientY, TOOLTIP_WIDTH, TOOLTIP_HEIGHT);
+    const ancho = renglones > 0 ? TOOLTIP_ANCHO_CON_DEPORTES : TOOLTIP_WIDTH;
+    return calculateTooltipPosition(rect, clientX, clientY, ancho, TOOLTIP_HEIGHT + renglones * TOOLTIP_RENGLON);
   }, []);
 
   return (
@@ -146,8 +182,11 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ data, days = DIAS_ANI
               {weeks.map((week, weekIdx) => (
                 <HeatmapWeekColumn key={`week-${weekIdx}`}>
                   {week.map((date) => {
-                    const distanceKm = distanceMap.get(date) ?? 0;
-                    const level = getCellLevel(distanceKm, maxDistanceKm);
+                    const dia = dayMap.get(date);
+                    const distanceKm = dia?.distance ?? 0;
+                    const count = dia?.count ?? 0;
+                    const renglones = renglonesDeportes(dia);
+                    const level = getCellLevel(distanceKm, maxDistanceKm, count);
                     const future = isFutureDate(date);
                     return (
                       <HeatmapCell
@@ -161,23 +200,28 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ data, days = DIAS_ANI
                         aria-label={
                           future
                             ? undefined
+                            : renglones.length > 0
+                            ? `${formatDate(date)}: ${renglones.join('; ')}`
                             : distanceKm > 0
                             ? `${formatDate(date)}: ${formatKm(distanceKm)} km`
+                            : count > 0
+                            ? `${formatDate(date)}: ${count} ${count === 1 ? 'actividad' : 'actividades'} sin distancia`
                             : `${formatDate(date)}: Sin actividad`
                         }
                         onMouseEnter={(e) => {
                           if (future) return;
-                          const coords = getTooltipPosition(e.clientX, e.clientY);
+                          const coords = getTooltipPosition(e.clientX, e.clientY, renglones.length);
                           setTooltip({
                             x: coords.x,
                             y: coords.y,
                             date,
                             km: distanceKm,
+                            renglones,
                           });
                         }}
                         onMouseMove={(e) => {
                           if (future) return;
-                          const coords = getTooltipPosition(e.clientX, e.clientY);
+                          const coords = getTooltipPosition(e.clientX, e.clientY, renglones.length);
                           setTooltip((current) => updateTooltipPosition(current, coords));
                         }}
                         onMouseLeave={() => {
@@ -196,7 +240,11 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ data, days = DIAS_ANI
           <HeatmapTooltip style={{ left: tooltip.x, top: tooltip.y }}>
             <div><b>{formatDate(tooltip.date)}</b></div>
             <div>{formatWeekday(tooltip.date)}</div>
-            <div>{formatKm(tooltip.km)} km</div>
+            {tooltip.renglones.length > 0 ? (
+              tooltip.renglones.map((r) => <div key={r}>{r}</div>)
+            ) : (
+              <div>{formatKm(tooltip.km)} km</div>
+            )}
           </HeatmapTooltip>
         )}
       </HeatmapViewport>

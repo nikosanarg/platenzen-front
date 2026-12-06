@@ -71,6 +71,34 @@ describe('buildHeroProfile', () => {
     expect(p.destacadas.recientes[0].ritmoSegKm).toBeNull();
   });
 
+  it('cada día de la ventana trae el desglose por deporte, con km y segundos', () => {
+    const p = ficha([
+      at(1, '2026-07-10', { distance: 10000, moving_time: 3000 }),
+      at(2, '2026-07-10', { distance: 0, moving_time: 5400, sport_type: 'Soccer', type: 'Workout' }),
+      at(3, '2026-07-11', { distance: 1500, moving_time: 2400, sport_type: 'Swim', type: 'Swim' }),
+    ]);
+    const dia = p.dias90.find(d => d.date === '2026-07-10');
+    expect(dia?.count).toBe(2);
+    expect(dia?.deportes).toEqual({
+      running: { actividades: 1, distanciaKm: 10, segundos: 3000 },
+      futbol: { actividades: 1, distanciaKm: 0, segundos: 5400 },
+    });
+    expect(p.dias90.find(d => d.date === '2026-07-11')?.deportes).toEqual({
+      natacion: { actividades: 1, distanciaKm: 1.5, segundos: 2400 },
+    });
+  });
+
+  it('un deporte que no se reconoce cae en "otra"', () => {
+    const p = ficha([at(1, '2026-07-10', { distance: 0, sport_type: 'Yoga', type: 'Yoga' })]);
+    expect(Object.keys(p.dias90[0].deportes ?? {})).toEqual(['otra']);
+  });
+
+  it('la ficha publicable nombra el deporte en vez de "Otra actividad"', () => {
+    const activities = [at(1, '2026-07-10', { sport_type: 'Soccer', type: 'Workout' })];
+    const p = buildHeroProfile(activities, computeStats(activities), NOW, null, true);
+    expect(p.destacadas.recientes[0]).toMatchObject({ nombre: 'Fútbol', deporte: 'futbol' });
+  });
+
   it('el mapa de calor y los números de 90 días usan la misma ventana', () => {
     const p = ficha([at(1, '2026-07-10'), at(2, '2026-04-17'), at(3, '2026-04-16')]);
     expect(p.dias90.map(d => d.date)).toEqual(['2026-04-17', '2026-07-10']);

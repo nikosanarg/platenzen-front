@@ -67,7 +67,7 @@ describe('construirPublicacion', () => {
     ];
     const { ficha } = construirPublicacion(acts, computeStats(acts), NOW);
     expect(ficha.nombre).toBeNull();
-    expect(ficha.destacadas.recientes.map(a => a.nombre)).toEqual(['Otra actividad', 'Trail', 'Carrera']);
+    expect(ficha.destacadas.recientes.map(a => a.nombre)).toEqual(['Ciclismo', 'Trail', 'Carrera']);
     expect(JSON.stringify(ficha)).not.toContain('Vuelta por mi casa');
   });
 

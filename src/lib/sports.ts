@@ -39,3 +39,45 @@ export function isRunning(a: Deportiva): boolean {
 export function isTrailRun(a: Deportiva): boolean {
   return deporte(a) === 'TrailRun';
 }
+
+/**
+ * Para qué categoría cuenta una actividad en lo que se publica (ficha y mapa de
+ * calor). Es más gruesa que el `sport_type`: a un tercero le alcanza con saber
+ * que fue fútbol o natación, no la variante exacta que eligió el reloj.
+ *
+ * Un `sport_type` que no está en la tabla cae en `otra`, igual que un proveedor
+ * que no manda deporte. Las de `otra` sin distancia (por ejemplo, un
+ * "Workout" que en realidad fue un partido) se reconocen por eso: `0` km.
+ */
+export type Categoria = 'running' | 'futbol' | 'natacion' | 'ciclismo' | 'caminata' | 'gimnasio' | 'otra';
+
+const POR_SPORT_TYPE: Readonly<Record<string, Categoria>> = {
+  Soccer: 'futbol',
+  Swim: 'natacion',
+  Ride: 'ciclismo',
+  VirtualRide: 'ciclismo',
+  MountainBikeRide: 'ciclismo',
+  GravelRide: 'ciclismo',
+  EBikeRide: 'ciclismo',
+  EMountainBikeRide: 'ciclismo',
+  Walk: 'caminata',
+  Hike: 'caminata',
+  WeightTraining: 'gimnasio',
+  Crossfit: 'gimnasio',
+  HighIntensityIntervalTraining: 'gimnasio',
+};
+
+export function categoria(a: Deportiva): Categoria {
+  if (isRunning(a)) return 'running';
+  return POR_SPORT_TYPE[deporte(a)] ?? 'otra';
+}
+
+export const ETIQUETA_CATEGORIA: Readonly<Record<Categoria, string>> = {
+  running: 'Running',
+  futbol: 'Fútbol',
+  natacion: 'Natación',
+  ciclismo: 'Ciclismo',
+  caminata: 'Caminata',
+  gimnasio: 'Gimnasio',
+  otra: 'Otra actividad',
+};

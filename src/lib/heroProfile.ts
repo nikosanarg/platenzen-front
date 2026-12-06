@@ -3,7 +3,7 @@ import { DayStats, ProcessedStats } from '@/types/stats';
 import { BranchId, TreeSnapshot, computeBranchTree, ramaDominante, tituloDeRama } from '@/lib/branchTree';
 import { CoreRecord, computeCoreRecord } from '@/lib/coreRecord';
 import { sortActivities } from '@/lib/activityHistory';
-import { isRunning, isTrailRun } from '@/lib/sports';
+import { Categoria, ETIQUETA_CATEGORIA, categoria, isRunning, isTrailRun } from '@/lib/sports';
 import {
   Liga,
   RankingEntry,
@@ -45,8 +45,25 @@ export interface HeroProfile {
   ultimos90: ResumenVentana;
   destacadas: Record<DestacadaKey, HeroActividad[]>;
   /** Los días con actividad dentro de la ventana, para el mapa de calor trimestral. */
-  dias90: DayStats[];
+  dias90: DiaPublico[];
   frases: string[];
+}
+
+/**
+ * Un día del mapa de calor de la ficha, con lo que se hizo desglosado por
+ * deporte. Sólo el día, sin hora: con la hora, el detalle diario dejaría
+ * deducir la rutina de alguien. Las fichas publicadas antes de que existiera
+ * el desglose no traen `deportes`.
+ */
+export interface DiaPublico extends DayStats {
+  deportes?: Partial<Record<Categoria, DeporteDelDia>>;
+}
+
+export interface DeporteDelDia {
+  actividades: number;
+  distanciaKm: number;
+  /** En movimiento. Con `distanciaKm` da el ritmo del día en running. */
+  segundos: number;
 }
 
 /** Sin id de proveedor a propósito: el id de Strava de una salida no es algo que un tercero necesite. */
@@ -57,6 +74,8 @@ export interface HeroActividad {
   distanciaKm: number;
   /** Sólo running: el ritmo de una bici no se lee en min/km. */
   ritmoSegKm: number | null;
+  /** Falta en las fichas publicadas antes de que existiera. */
+  deporte?: Categoria;
 }
 
 export type DestacadaKey = 'recientes' | 'largas' | 'rapidas';
@@ -77,7 +96,7 @@ const TOP_DESTACADAS = 3;
 function etiquetaPublica(a: Activity): string {
   if (isTrailRun(a)) return 'Trail';
   if (isRunning(a)) return 'Carrera';
-  return 'Otra actividad';
+  return ETIQUETA_CATEGORIA[categoria(a)];
 }
 
 function aHeroActividad(a: Activity, publicable: boolean): HeroActividad {
@@ -86,7 +105,42 @@ function aHeroActividad(a: Activity, publicable: boolean): HeroActividad {
     nombre: publicable ? etiquetaPublica(a) : a.name,
     distanciaKm: metersToKm(a.distance),
     ritmoSegKm: isRunning(a) && a.average_speed > 0 ? mpsToSecPerKm(a.average_speed) : null,
+    deporte: categoria(a),
   };
+}
+
+const redondear = (n: number, decimales: number) => Math.round(n * 10 ** decimales) / 10 ** decimales;
+
+/**
+ * Los días de la ventana, como `stats.daily`, más el desglose por deporte de
+ * cada uno. El total del día no se toca: sale de `stats.daily`, el mismo número
+ * que ve el dueño en su mapa de calor.
+ */
+function diasPublicos(activities: Activity[], daily: DayStats[], now: Date): DiaPublico[] {
+  const porDia = new Map<string, Partial<Record<Categoria, DeporteDelDia>>>();
+  for (const a of actividadesEnVentana(activities, now)) {
+    const dia = a.start_date_local.slice(0, 10);
+    const deportes = porDia.get(dia) ?? {};
+    const cat = categoria(a);
+    const previo = deportes[cat] ?? { actividades: 0, distanciaKm: 0, segundos: 0 };
+    deportes[cat] = {
+      actividades: previo.actividades + 1,
+      distanciaKm: previo.distanciaKm + metersToKm(a.distance || 0),
+      segundos: previo.segundos + (a.moving_time || 0),
+    };
+    porDia.set(dia, deportes);
+  }
+  return daily
+    .filter(d => enVentana(d.date, now))
+    .map(d => {
+      const deportes = porDia.get(d.date);
+      if (!deportes) return d;
+      for (const v of Object.values(deportes)) {
+        v.distanciaKm = redondear(v.distanciaKm, 2);
+        v.segundos = Math.round(v.segundos);
+      }
+      return { ...d, deportes };
+    });
 }
 
 /**
@@ -136,7 +190,7 @@ export function buildHeroProfile(
     },
     ultimos90: resumenRunning(actividadesEnVentana(activities, now)),
     destacadas: destacadas(activities, publicable),
-    dias90: stats.daily.filter(d => enVentana(d.date, now)),
+    dias90: diasPublicos(activities, stats.daily, now),
     frases: generateSmartInsights(activities, stats, 'tercero').map(i => i.text),
   };
 }

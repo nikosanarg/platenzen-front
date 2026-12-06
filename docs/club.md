@@ -29,8 +29,11 @@ navegador ──► /api/club/<ruta> ──► platenzen-api
 está registrado y tiene los acuerdos al día:
 
 - **La ficha** (`HeroProfile`) en su versión publicable: las salidas destacadas llevan
-  una etiqueta derivada del deporte ("Carrera", "Trail", "Otra actividad"), no el nombre
-  que el corredor les puso. Sin nombre de persona: lo pone la API.
+  una etiqueta derivada del deporte ("Carrera", "Trail", "Fútbol", "Natación", "Ciclismo",
+  "Caminata", "Gimnasio" u "Otra actividad"; ver `categoria` en `src/lib/sports.ts`), no el
+  nombre que el corredor les puso. Sin nombre de persona: lo pone la API. Su mapa de calor
+  (`dias90`) desglosa cada día por deporte: actividades, km y segundos en movimiento. Sólo
+  el día, sin hora, para que el detalle no deje deducir la rutina.
 - **Running por día** de los últimos 90 días: km, salidas, y km y segundos de las salidas
   con ritmo medido.
 - **Semanas activas** (por su lunes) de los últimos tres años, con cualquier deporte.
