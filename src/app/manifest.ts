@@ -27,14 +27,14 @@ import type { MetadataRoute } from 'next';
  *    peor versión de todas.
  *
  * La fuente es vectorial: `public/assets/platenzen_logo.svg` (también en
- * `src/app/icon.svg`, que Next sirve como favicon SVG). Es un círculo con un
- * yin yang blanco y negro, la curva, el borde y los dos puntos en el naranja de
- * la marca (`#FD6B08`, no el de Strava) y las diagonales de La Plata finas, en
- * el color opuesto de cada mitad. El borde naranja lo separa de cualquier
- * fondo, así que los íconos `any` van transparentes; la variante `maskable` y
- * el `apple-touch-icon` llevan `--bg-primary` de fondo con el logo dentro de la
- * zona segura (80% y 86%). Todos los PNG y el `favicon.ico` se rasterizan desde
- * ese SVG, sin reescalar un bitmap.
+ * `src/app/icon.svg`). Es un cuadrado redondeado naranja (`#FD6B08`, el de la
+ * marca, no el de Strava) con un yin yang blanco y negro en el centro, la curva
+ * y los dos puntos en naranja, y las cuatro diagonales de La Plata saliendo de
+ * las esquinas hacia la plaza sin cruzarla. Como trae su propio fondo naranja,
+ * contrasta con cualquier fondo. La variante `maskable` y el
+ * `apple-touch-icon` van a sangre sobre el mismo naranja, así la máscara de
+ * Android y las esquinas de iOS no dejan bordes. Todos los PNG y el
+ * `favicon.ico` se rasterizan desde ese SVG, sin reescalar un bitmap.
  */
 export const dynamic = 'force-static';
 
