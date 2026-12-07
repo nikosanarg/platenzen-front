@@ -27,6 +27,16 @@ export const metadata: Metadata = {
   title: 'Platenzen — Estadísticas de running',
   description: 'Visualizá tus estadísticas de running',
   applicationName: 'Platenzen',
+  // Base de las URLs absolutas de la imagen para compartir (`opengraph-image.jpg`).
+  metadataBase: new URL('https://platenzen.com'),
+  openGraph: {
+    title: 'Platenzen — Estadísticas de running',
+    description: 'Visualizá tus estadísticas de running',
+    siteName: 'Platenzen',
+    locale: 'es_AR',
+    type: 'website',
+  },
+  twitter: { card: 'summary_large_image' },
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
