@@ -12,7 +12,7 @@ import {
   VENTANA_DIAS,
   sortRanking,
 } from '@/lib/ranking';
-import { banderaPais, nombrePais } from '@/lib/paises';
+import Bandera from '@/components/Bandera';
 import { secPerKmToString } from '@/utils/pace';
 import HeroCard from '@/components/HeroCard';
 import LigaBadge from '@/components/LigaBadge';
@@ -152,11 +152,7 @@ const RankingView: React.FC<RankingViewProps> = ({ entries, cargarFicha, aviso }
                           <Fila key={e.id} $propia={e.esPropio === true}>
                             <Td $num>{i + 1}</Td>
                             <Td>
-                              {e.pais && (
-                                <span role="img" aria-label={nombrePais(e.pais)} title={nombrePais(e.pais)}>
-                                  {banderaPais(e.pais)}{' '}
-                                </span>
-                              )}
+                              {e.pais && <Bandera codigo={e.pais} />}
                               {abre(e) ? (
                                 <NameButton
                                   type="button"

@@ -7,7 +7,7 @@ import { formatRecordTime } from '@/lib/recordHistory';
 import { kmToString } from '@/utils/units';
 import { secPerKmToString } from '@/utils/pace';
 import { parseLocalDate } from '@/utils/localDate';
-import { banderaPais, nombrePais } from '@/lib/paises';
+import Bandera from '@/components/Bandera';
 import { IconRoute, IconCalendar, IconFlame, IconRun } from '@/components/Icon';
 import ActivityHeatmap from '@/components/charts/ActivityHeatmap';
 import BranchProfile from '@/components/PersonajeCard/BranchProfile';
@@ -101,11 +101,7 @@ const HeroCard: React.FC<HeroCardProps> = ({ profile, variant = 'card', pais, pu
       <Header>
         {(profile.nombre || pais) && (
           <Nombre>
-            {pais && (
-              <span role="img" aria-label={nombrePais(pais)} title={nombrePais(pais)}>
-                {banderaPais(pais)}{' '}
-              </span>
-            )}
+            {pais && <Bandera codigo={pais} />}
             {profile.nombre}
           </Nombre>
         )}

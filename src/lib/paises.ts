@@ -29,11 +29,6 @@ export function nombrePais(codigo: string): string {
   return nombres.of(codigo) ?? codigo;
 }
 
-/** Bandera como emoji: los dos indicadores regionales de las letras del código. */
-export function banderaPais(codigo: string): string {
-  return String.fromCodePoint(...[...codigo.toUpperCase()].map(c => 0x1f1e6 + c.charCodeAt(0) - 65));
-}
-
 /** Para el selector: ordenados por nombre en español, no por código. */
 export function paisesOrdenados(): { codigo: string; nombre: string }[] {
   return CODIGOS_PAIS.map(codigo => ({ codigo, nombre: nombrePais(codigo) })).sort((a, b) =>
