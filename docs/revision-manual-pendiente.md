@@ -51,8 +51,8 @@ Dónde tiene que aparecer la oferta, y **una sola a la vez**:
   fogonazo blanco al arrancar.
 - **Android (Chrome, sobre HTTPS real)**: aparece el botón propio "Instalar app"; al
   instalar, el botón desaparece. **Mirar el ícono en el launcher**: ya existe la variante
-  `maskable`, así que no debería recortarse el rombo. Confirmar también que la marca se lee
-  entera — las dos mitades, blanca y negra, contra el fondo `#606078`.
+  `maskable`, así que no debería recortarse el logo. Confirmar también que se lee entero —
+  el círculo con su borde naranja, sobre el fondo oscuro de la app.
 - **iPhone, ícono en la pantalla de inicio**: era el peor caso (iOS escalaba el favicon de
   32px). Con `apple-touch-icon` de 180px tiene que verse nítido.
 - **iOS (Safari)**: aparece el cartel de "Agregar a pantalla de inicio"; agregándola a mano,
